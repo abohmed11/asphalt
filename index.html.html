@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة تحكم إدارة الطلبات | مقاولات الأسفلت</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --primary: #FFB300; --dark: #242424; --bg: #f4f6f9; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+        body { background-color: var(--bg); color: var(--dark); padding: 20px; }
+        .container { max-width: 1100px; margin: 0 auto; }
+        .login-card { background: white; padding: 40px; max-width: 450px; margin: 100px auto; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); border-top: 5px solid var(--primary); }
+        .login-card h2 { text-align: center; margin-bottom: 25px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 0.9rem; }
+        .form-group input { width: 100%; padding: 12px; border: 2px solid #eee; border-radius: 4px; font-size: 1rem; }
+        .form-group input:focus { outline: none; border-color: var(--primary); }
+        .btn { width: 100%; padding: 12px; background: var(--primary); border: none; color: var(--dark); font-weight: 700; font-size: 1rem; border-radius: 4px; cursor: pointer; transition: 0.2s; }
+        .btn:hover { background: #e6a100; }
+        .dashboard { display: none; }
+        .header { display: flex; justify-content: space-between; align-items: center; background: var(--dark); color: white; padding: 15px 25px; border-radius: 6px; margin-bottom: 30px; }
+        .header h1 span { color: var(--primary); }
+        .btn-logout { background: #ff4444; color: white; padding: 8px 15px; border-radius: 4px; text-decoration: none; font-size: 0.9rem; font-weight: bold; border: none; cursor: pointer; }
+        .table-responsive { background: white; border-radius: 6px; overflow-x: auto; box-shadow: 0 5px 15px rgba(0,0,0,0.02); }
+        table { width: 100%; border-collapse: collapse; text-align: right; }
+        th, td { padding: 15px; border-bottom: 1px solid #eee; }
+        th { background: #fafafa; font-weight: 700; }
+        tr:hover { background: #fdfdfd; }
+        .actions { display: flex; gap: 10px; }
+        .action-btn { padding: 6px 12px; border-radius: 4px; text-decoration: none; font-size: 0.85rem; font-weight: bold; display: inline-flex; align-items: center; gap: 5px; }
+        .btn-call { background: #2ecc71; color: white; }
+        .btn-whatsapp { background: #25D366; color: white; }
+        .badge { background: #eee; padding: 3px 8px; border-radius: 20px; font-size: 0.8rem; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="loginScreen" class="login-card">
+            <h2>تسجيل دخول الإدارة</h2>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label>البريد الإلكتروني للعميل</label>
+                    <input type="email" id="adminEmail" required placeholder="customer@example.com">
+                </div>
+                <div class="form-group">
+                    <label>كلمة المرور</label>
+                    <input type="password" id="adminPassword" required placeholder="••••••••">
+                </div>
+                <button type="submit" class="btn">تسجيل الدخول الآمن</button>
+            </form>
+        </div>
+
+        <div id="dashboardScreen" class="dashboard">
+            <div class="header">
+                <h1>لوحة تحكم <span>المشاريع</span></h1>
+                <button id="logoutBtn" class="btn-logout">تسجيل الخروج</button>
+            </div>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>الاسم</th>
+                            <th>رقم الهاتف</th>
+                            <th>الخدمة المطلوبة</th>
+                            <th>التفاصيل والمساحة</th>
+                            <th>التاريخ</th>
+                            <th>إجراء سريع</th>
+                        </tr>
+                    </thead>
+                    <tbody id="quotesTableBody">
+                        <tr>
+                            <td colspan="6" style="text-align: center; color: #888;">جاري تحميل طلبات الزبائن...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <script>
+       const SUPABASE_URL = 'https://akchwqsclhxctfzfqdos.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFrY2h3cXNjbGh4Y3RmemZxZG9zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk5OTUyMTUsImV4cCI6MjA5NTU3MTIxNX0.f3Fi_lztbkbg5rgv8zrgRsxAy1Y3jt7NgBEc_eJKXlk';
+        const dbClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const loginScreen = document.getElementById('loginScreen');
+        const dashboardScreen = document.getElementById('dashboardScreen');
+        const loginForm = document.getElementById('loginForm');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const quotesTableBody = document.getElementById('quotesTableBody');
+
+        // تحقق إذا كان العميل مسجل دخول بالفعل من قبل (حفظ الجلسة)
+        async function checkUser() {
+            const { data: { session } } = await dbClient.auth.getSession();
+            if (session) {
+                loginScreen.style.display = 'none';
+                dashboardScreen.style.display = 'block';
+                loadQuotes();
+            }
+        }
+        checkUser();
+
+        // معالجة تسجيل الدخول بالفورم
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('adminEmail').value.trim();
+            const password = document.getElementById('adminPassword').value;
+
+            // تسجيل الدخول الحقيقي عبر الـ API الخاص بـ Supabase
+            const { data, error } = await dbClient.auth.signInWithPassword({ email, password });
+
+            if (error) {
+                alert('خطأ في البيانات: ' + error.message);
+            } else {
+                loginScreen.style.display = 'none';
+                dashboardScreen.style.display = 'block';
+                loadQuotes();
+            }
+        });
+
+        // جلب الرسائل من الجدول
+        async function loadQuotes() {
+            const { data: quotes, error } = await dbClient
+                .from('quotes')
+                .select('*')
+                .order('created_at', { ascending: false });
+
+            if (error) {
+                quotesTableBody.innerHTML = `<tr><td colspan="6" style="color:red; text-align:center;">خطأ في جلب البيانات: ${error.message}</td></tr>`;
+                return;
+            }
+
+            if (!quotes || quotes.length === 0) {
+                quotesTableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#888;">لا توجد أي طلبات مسجلة حالياً.</td></tr>`;
+                return;
+            }
+
+            quotesTableBody.innerHTML = '';
+            quotes.forEach(quote => {
+                const date = new Date(quote.created_at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute:'2-digit' });
+                
+                let serviceName = quote.service_type;
+                if(quote.service_type === 'highway') serviceName = 'رصف طرق وشوارع';
+                if(quote.service_type === 'commercial') serviceName = 'مواقف سيارات ومجمعات';
+                if(quote.service_type === 'residential') serviceName = 'مداخل فيلات وصيانة';
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${quote.name}</strong></td>
+                    <td><span class="badge">${quote.phone}</span></td>
+                    <td>${serviceName}</td>
+                    <td>${quote.message || 'لا توجد تفاصيل إضافية'}</td>
+                    <td style="font-size:0.85rem; color:#666;">${date}</td>
+                    <td>
+                        <div class="actions">
+                            <a href="tel:${quote.phone}" class="action-btn btn-call"><i class="fas fa-phone"></i> اتصال</a>
+                            <a href="https://wa.me/${quote.phone}" target="_blank" class="action-btn btn-whatsapp"><i class="fab fa-whatsapp"></i> واتساب</a>
+                        </div>
+                    </td>
+                `;
+                quotesTableBody.appendChild(tr);
+            });
+        }
+
+        // تسجيل الخروج
+        logoutBtn.addEventListener('click', async () => {
+            await dbClient.auth.signOut();
+            dashboardScreen.style.display = 'none';
+            loginScreen.style.display = 'block';
+            loginForm.reset();
+        });
+    </script>
+</body>
+</html>
